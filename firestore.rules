@@ -1,0 +1,370 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Global Primitives ===
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isBootstrappedAdmin() {
+      return isEmailVerified() && request.auth.token.email == 'mahral.kusuma40@guru.smk.belajar.id';
+    }
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isEmailVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // === Validation Helpers ===
+    function isValidAdminRegistry(data) {
+      return data.keys().hasAll(['uid', 'role', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'role', 'grantedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.role in ['super_admin', 'admin_panitia'] &&
+        data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'username', 'fullName', 'role', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'username', 'fullName', 'role', 'assignedTpsId', 'isActive', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.username is string && data.username.size() >= 3 && data.username.size() <= 40 && data.username.matches('^[a-zA-Z0-9_\\-.]+$') &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+        data.role in ['super_admin', 'admin_panitia', 'operator_tps', 'publik'] &&
+        (!('assignedTpsId' in data) || (data.assignedTpsId is string && data.assignedTpsId.size() <= 64)) &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data.keys().hasAll(['uid', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'phone', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 32)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDesaPilkadesConfig(data) {
+      return data.keys().hasAll(['id', 'namaDesa', 'kecamatan', 'kabupaten', 'provinsi', 'tahun', 'isPublished', 'activeDatasetMode', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'namaDesa', 'kecamatan', 'kabupaten', 'provinsi', 'tahun', 'tanggalPemilihan', 'namaKetuaPanitia', 'informasiPelaksanaan', 'logoUrl', 'bannerUrl', 'isPublished', 'activeDatasetMode', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.namaDesa is string && data.namaDesa.size() >= 1 && data.namaDesa.size() <= 100 &&
+        data.kecamatan is string && data.kecamatan.size() >= 1 && data.kecamatan.size() <= 100 &&
+        data.kabupaten is string && data.kabupaten.size() >= 1 && data.kabupaten.size() <= 100 &&
+        data.provinsi is string && data.provinsi.size() >= 1 && data.provinsi.size() <= 100 &&
+        data.tahun is number && data.tahun >= 2024 && data.tahun <= 2100 &&
+        (!('tanggalPemilihan' in data) || (data.tanggalPemilihan is string && data.tanggalPemilihan.size() <= 32)) &&
+        (!('namaKetuaPanitia' in data) || (data.namaKetuaPanitia is string && data.namaKetuaPanitia.size() <= 100)) &&
+        (!('informasiPelaksanaan' in data) || (data.informasiPelaksanaan is string && data.informasiPelaksanaan.size() <= 1000)) &&
+        (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 512)) &&
+        (!('bannerUrl' in data) || (data.bannerUrl is string && data.bannerUrl.size() <= 512)) &&
+        data.isPublished is bool &&
+        data.activeDatasetMode in ['demo', 'live'] &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCandidate(data) {
+      return data.keys().hasAll(['id', 'nomorUrut', 'namaCalon', 'status', 'isPublic', 'isDemo', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'nomorUrut', 'namaCalon', 'fotoUrl', 'tempatLahir', 'tanggalLahir', 'alamat', 'visi', 'misi', 'status', 'isPublic', 'isDemo', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.nomorUrut is number && data.nomorUrut >= 1 && data.nomorUrut <= 99 &&
+        data.namaCalon is string && data.namaCalon.size() >= 1 && data.namaCalon.size() <= 120 &&
+        (!('fotoUrl' in data) || (data.fotoUrl is string && data.fotoUrl.size() <= 512)) &&
+        (!('tempatLahir' in data) || (data.tempatLahir is string && data.tempatLahir.size() <= 80)) &&
+        (!('tanggalLahir' in data) || (data.tanggalLahir is string && data.tanggalLahir.size() <= 32)) &&
+        (!('alamat' in data) || (data.alamat is string && data.alamat.size() <= 240)) &&
+        (!('visi' in data) || (data.visi is string && data.visi.size() <= 600)) &&
+        (!('misi' in data) || (data.misi is string && data.misi.size() <= 1500)) &&
+        data.status in ['aktif', 'nonaktif'] &&
+        data.isPublic is bool &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTpsLocation(data) {
+      return data.keys().hasAll(['id', 'nomorTps', 'namaTps', 'dusun', 'jumlahDpt', 'status', 'isLocked', 'isPublic', 'isDemo', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'nomorTps', 'namaTps', 'dusun', 'jumlahDpt', 'operatorUid', 'status', 'isLocked', 'isPublic', 'isDemo', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.nomorTps is string && data.nomorTps.size() >= 1 && data.nomorTps.size() <= 20 &&
+        data.namaTps is string && data.namaTps.size() >= 1 && data.namaTps.size() <= 120 &&
+        data.dusun is string && data.dusun.size() >= 1 && data.dusun.size() <= 100 &&
+        data.jumlahDpt is number && data.jumlahDpt >= 0 && data.jumlahDpt <= 50000 &&
+        (!('operatorUid' in data) || (data.operatorUid is string && data.operatorUid.size() <= 128)) &&
+        data.status in ['belum_input', 'draft', 'menunggu_verifikasi', 'terverifikasi', 'perlu_perbaikan'] &&
+        data.isLocked is bool &&
+        data.isPublic is bool &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVoteResult(data) {
+      return data.keys().hasAll(['id', 'tpsId', 'operatorUid', 'jumlahDpt', 'pemilihHadir', 'suaraSah', 'suaraTidakSah', 'suratSuaraTidakDigunakan', 'status', 'isLocked', 'isPublic', 'isDemo', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'tpsId', 'operatorUid', 'jumlahDpt', 'pemilihHadir', 'suaraSah', 'suaraTidakSah', 'suratSuaraTidakDigunakan', 'catatanPetugas', 'buktiFotoUrl', 'status', 'isLocked', 'isPublic', 'isDemo', 'rejectionReason', 'submittedAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.tpsId) &&
+        isValidId(data.operatorUid) &&
+        data.jumlahDpt is number && data.jumlahDpt >= 0 && data.jumlahDpt <= 50000 &&
+        data.pemilihHadir is number && data.pemilihHadir >= 0 && data.pemilihHadir <= data.jumlahDpt &&
+        data.suaraSah is number && data.suaraSah >= 0 &&
+        data.suaraTidakSah is number && data.suaraTidakSah >= 0 &&
+        (data.suaraSah + data.suaraTidakSah == data.pemilihHadir) &&
+        data.suratSuaraTidakDigunakan is number && data.suratSuaraTidakDigunakan >= 0 &&
+        (!('catatanPetugas' in data) || (data.catatanPetugas is string && data.catatanPetugas.size() <= 500)) &&
+        (!('buktiFotoUrl' in data) || (data.buktiFotoUrl is string && data.buktiFotoUrl.size() <= 512)) &&
+        data.status in ['draft', 'menunggu_verifikasi', 'terverifikasi', 'perlu_perbaikan', 'ditolak'] &&
+        data.isLocked is bool &&
+        data.isPublic is bool &&
+        data.isDemo is bool &&
+        (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 400)) &&
+        (!('submittedAt' in data) || data.submittedAt is timestamp) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVoteResultDetail(data) {
+      return data.keys().hasAll(['id', 'voteResultId', 'candidateId', 'jumlahSuara', 'isPublic', 'isDemo', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'voteResultId', 'candidateId', 'jumlahSuara', 'isPublic', 'isDemo', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.voteResultId) &&
+        isValidId(data.candidateId) &&
+        data.jumlahSuara is number && data.jumlahSuara >= 0 && data.jumlahSuara <= 50000 &&
+        data.isPublic is bool &&
+        data.isDemo is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicQuickCountSnapshot(data) {
+      return data.keys().hasAll(['id', 'isPublished', 'isDemo', 'totalDpt', 'totalTps', 'verifiedTps', 'totalSuaraSah', 'totalSuaraTidakSah', 'totalPemilihHadir', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'isPublished', 'isDemo', 'totalDpt', 'totalTps', 'verifiedTps', 'totalSuaraSah', 'totalSuaraTidakSah', 'totalPemilihHadir', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.isPublished is bool &&
+        data.isDemo is bool &&
+        data.totalDpt is number && data.totalDpt >= 0 &&
+        data.totalTps is number && data.totalTps >= 0 &&
+        data.verifiedTps is number && data.verifiedTps >= 0 &&
+        data.totalSuaraSah is number && data.totalSuaraSah >= 0 &&
+        data.totalSuaraTidakSah is number && data.totalSuaraTidakSah >= 0 &&
+        data.totalPemilihHadir is number && data.totalPemilihHadir >= 0 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVerificationLog(data) {
+      return data.keys().hasAll(['id', 'voteResultId', 'tpsId', 'action', 'actorUid', 'actorName', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'voteResultId', 'tpsId', 'action', 'actorUid', 'actorName', 'reason', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.voteResultId) &&
+        isValidId(data.tpsId) &&
+        data.action in ['submit', 'approve', 'reject', 'request_revision', 'unlock', 'lock'] &&
+        isValidId(data.actorUid) &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100 &&
+        (!('reason' in data) || (data.reason is string && data.reason.size() <= 400)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['id', 'actorUid', 'username', 'role', 'action', 'module', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'actorUid', 'username', 'role', 'action', 'module', 'detail', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.actorUid) &&
+        data.username is string && data.username.size() >= 1 && data.username.size() <= 64 &&
+        data.role is string && data.role.size() >= 1 && data.role.size() <= 32 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+        data.module is string && data.module.size() >= 1 && data.module.size() <= 64 &&
+        (!('detail' in data) || (data.detail is string && data.detail.size() <= 400)) &&
+        data.createdAt is timestamp;
+    }
+
+    // === Collection Rules ===
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(userId) && isBootstrappedAdmin() && isValidAdminRegistry(incoming()) && incoming().uid == userId && incoming().createdAt == request.time;
+      allow update: if isValidId(userId) && isBootstrappedAdmin() && isValidAdminRegistry(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(userId) && isBootstrappedAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isEmailVerified() && isValidUserAccount(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (isOwner(userId) && incoming().role == 'publik' && !('assignedTpsId' in incoming())));
+      allow update: if isValidId(userId) && isEmailVerified() && isValidUserAccount(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(docId) && isEmailVerified() && (isOwner(userId) || isAdmin()) && isValidUserPrivateInfo(incoming()) && incoming().uid == userId && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId) && isEmailVerified() && (isOwner(userId) || isAdmin()) && isValidUserPrivateInfo(incoming()) && incoming().uid == existing().uid && incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    match /desa_config/{configId} {
+      allow get: if isValidId(configId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isAdmin();
+      allow create: if isValidId(configId) && isAdmin() && isValidDesaPilkadesConfig(incoming()) && incoming().id == configId && incoming().updatedAt == request.time;
+      allow update: if isValidId(configId) && isAdmin() && isValidDesaPilkadesConfig(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time;
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    match /candidates/{candidateId} {
+      allow get: if isValidId(candidateId) && (existing().isPublic == true || isAdmin());
+      allow list: if existing().isPublic == true || isAdmin();
+      allow create: if isValidId(candidateId) && isAdmin() && isValidCandidate(incoming()) && incoming().id == candidateId && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(candidateId) && isAdmin() && isValidCandidate(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(candidateId) && isAdmin();
+    }
+
+    match /tps/{tpsId} {
+      allow get: if isValidId(tpsId) && (existing().isPublic == true || isAdmin() || (isSignedIn() && existing().operatorUid == request.auth.uid));
+      allow list: if existing().isPublic == true || isAdmin() || (isSignedIn() && existing().operatorUid == request.auth.uid);
+      allow create: if isValidId(tpsId) && isAdmin() && isValidTpsLocation(incoming()) && incoming().id == tpsId && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(tpsId) && isEmailVerified() && isValidTpsLocation(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().operatorUid == request.auth.uid && !existing().isLocked && incoming().status in ['draft', 'menunggu_verifikasi'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isValidId(tpsId) && isAdmin();
+    }
+
+    match /vote_results/{resultId} {
+      allow get: if isValidId(resultId) && (
+        (existing().status == 'terverifikasi' && existing().isPublic == true) ||
+        isAdmin() ||
+        (isSignedIn() && existing().operatorUid == request.auth.uid)
+      );
+      allow list: if (existing().status == 'terverifikasi' && existing().isPublic == true) ||
+        isAdmin() ||
+        (isSignedIn() && existing().operatorUid == request.auth.uid);
+      allow create: if isValidId(resultId) && isEmailVerified() && isValidVoteResult(incoming()) &&
+        incoming().id == resultId &&
+        incoming().tpsId == resultId &&
+        exists(/databases/$(database)/documents/tps/$(incoming().tpsId)) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (incoming().operatorUid == request.auth.uid &&
+           get(/databases/$(database)/documents/tps/$(incoming().tpsId)).data.operatorUid == request.auth.uid &&
+           incoming().status in ['draft', 'menunggu_verifikasi'] &&
+           incoming().isLocked == false &&
+           incoming().isPublic == false)
+        );
+      allow update: if isValidId(resultId) && isEmailVerified() && isValidVoteResult(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().tpsId == existing().tpsId &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().operatorUid == request.auth.uid &&
+           !existing().isLocked &&
+           existing().status != 'terverifikasi' &&
+           incoming().operatorUid == existing().operatorUid &&
+           incoming().isLocked == false &&
+           incoming().isPublic == false &&
+           incoming().status in ['draft', 'menunggu_verifikasi'] &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['pemilihHadir', 'suaraSah', 'suaraTidakSah', 'suratSuaraTidakDigunakan', 'catatanPetugas', 'buktiFotoUrl', 'status', 'submittedAt', 'updatedAt']))
+        );
+      allow delete: if isValidId(resultId) && isAdmin();
+
+      match /details/{detailId} {
+        allow get: if isValidId(resultId) && isValidId(detailId) && (
+          (get(/databases/$(database)/documents/vote_results/$(resultId)).data.status == 'terverifikasi' && existing().isPublic == true) ||
+          isAdmin() ||
+          (isSignedIn() && get(/databases/$(database)/documents/vote_results/$(resultId)).data.operatorUid == request.auth.uid)
+        );
+        allow list: if isValidId(resultId) && (
+          (get(/databases/$(database)/documents/vote_results/$(resultId)).data.status == 'terverifikasi' && existing().isPublic == true) ||
+          isAdmin() ||
+          (isSignedIn() && get(/databases/$(database)/documents/vote_results/$(resultId)).data.operatorUid == request.auth.uid)
+        );
+        allow create: if isValidId(resultId) && isValidId(detailId) && isEmailVerified() && isValidVoteResultDetail(incoming()) &&
+          incoming().id == detailId &&
+          incoming().voteResultId == resultId &&
+          exists(/databases/$(database)/documents/vote_results/$(resultId)) &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            (get(/databases/$(database)/documents/vote_results/$(resultId)).data.operatorUid == request.auth.uid &&
+             !get(/databases/$(database)/documents/vote_results/$(resultId)).data.isLocked &&
+             incoming().isPublic == false)
+          );
+        allow update: if isValidId(resultId) && isValidId(detailId) && isEmailVerified() && isValidVoteResultDetail(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().voteResultId == existing().voteResultId &&
+          incoming().candidateId == existing().candidateId &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            (get(/databases/$(database)/documents/vote_results/$(resultId)).data.operatorUid == request.auth.uid &&
+             !get(/databases/$(database)/documents/vote_results/$(resultId)).data.isLocked &&
+             incoming().isPublic == false &&
+             incoming().diff(existing()).affectedKeys().hasOnly(['jumlahSuara', 'updatedAt']))
+          );
+        allow delete: if isValidId(resultId) && isValidId(detailId) && isAdmin();
+      }
+    }
+
+    match /public_quick_count/{datasetId} {
+      allow get: if isValidId(datasetId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isAdmin();
+      allow create: if isValidId(datasetId) && isAdmin() && isValidPublicQuickCountSnapshot(incoming()) && incoming().id == datasetId && incoming().updatedAt == request.time;
+      allow update: if isValidId(datasetId) && isAdmin() && isValidPublicQuickCountSnapshot(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time;
+      allow delete: if isValidId(datasetId) && isAdmin();
+    }
+
+    match /verification_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isEmailVerified() && isValidVerificationLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time && (
+          isAdmin() ||
+          (incoming().action == 'submit' && get(/databases/$(database)/documents/tps/$(incoming().tpsId)).data.operatorUid == request.auth.uid)
+        );
+      allow update, delete: if false;
+    }
+
+    match /activity_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isEmailVerified() && isValidActivityLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

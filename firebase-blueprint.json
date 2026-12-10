@@ -1,0 +1,244 @@
+{
+  "entities": {
+    "AdminRegistry": {
+      "title": "AdminRegistry",
+      "description": "Trusted registry mapping verified Firebase UIDs to admin privileges.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["super_admin", "admin_panitia"] },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "grantedBy", "createdAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Non-PII operational account metadata and role assignment.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-.]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["super_admin", "admin_panitia", "operator_tps", "publik"] },
+        "assignedTpsId": { "type": "string", "maxLength": 64 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "fullName", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII for user accounts (email and phone).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "updatedAt"]
+    },
+    "DesaPilkadesConfig": {
+      "title": "DesaPilkadesConfig",
+      "description": "Desa, Pilkades 2027 identity, and public portal configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "namaDesa": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "kecamatan": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "kabupaten": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "provinsi": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "tahun": { "type": "number" },
+        "tanggalPemilihan": { "type": "string", "maxLength": 32 },
+        "namaKetuaPanitia": { "type": "string", "maxLength": 100 },
+        "informasiPelaksanaan": { "type": "string", "maxLength": 1000 },
+        "logoUrl": { "type": "string", "maxLength": 512 },
+        "bannerUrl": { "type": "string", "maxLength": 512 },
+        "isPublished": { "type": "boolean" },
+        "activeDatasetMode": { "type": "string", "enum": ["demo", "live"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "namaDesa", "kecamatan", "kabupaten", "provinsi", "tahun", "isPublished", "activeDatasetMode", "updatedAt"]
+    },
+    "Candidate": {
+      "title": "Candidate",
+      "description": "Village head election candidate profile.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nomorUrut": { "type": "number" },
+        "namaCalon": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "fotoUrl": { "type": "string", "maxLength": 512 },
+        "tempatLahir": { "type": "string", "maxLength": 80 },
+        "tanggalLahir": { "type": "string", "maxLength": 32 },
+        "alamat": { "type": "string", "maxLength": 240 },
+        "visi": { "type": "string", "maxLength": 600 },
+        "misi": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["aktif", "nonaktif"] },
+        "isPublic": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nomorUrut", "namaCalon", "status", "isPublic", "isDemo", "createdAt", "updatedAt"]
+    },
+    "TpsLocation": {
+      "title": "TpsLocation",
+      "description": "Polling station (TPS) public registry and status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nomorTps": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "namaTps": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dusun": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "jumlahDpt": { "type": "number" },
+        "operatorUid": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["belum_input", "draft", "menunggu_verifikasi", "terverifikasi", "perlu_perbaikan"] },
+        "isLocked": { "type": "boolean" },
+        "isPublic": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nomorTps", "namaTps", "dusun", "jumlahDpt", "status", "isLocked", "isPublic", "isDemo", "createdAt", "updatedAt"]
+    },
+    "VoteResult": {
+      "title": "VoteResult",
+      "description": "Vote tally submission per TPS (1-to-1 with TPS ID to prevent duplicates).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tpsId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "operatorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jumlahDpt": { "type": "number" },
+        "pemilihHadir": { "type": "number" },
+        "suaraSah": { "type": "number" },
+        "suaraTidakSah": { "type": "number" },
+        "suratSuaraTidakDigunakan": { "type": "number" },
+        "catatanPetugas": { "type": "string", "maxLength": 500 },
+        "buktiFotoUrl": { "type": "string", "maxLength": 512 },
+        "status": { "type": "string", "enum": ["draft", "menunggu_verifikasi", "terverifikasi", "perlu_perbaikan", "ditolak"] },
+        "isLocked": { "type": "boolean" },
+        "isPublic": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tpsId", "operatorUid", "jumlahDpt", "pemilihHadir", "suaraSah", "suaraTidakSah", "suratSuaraTidakDigunakan", "status", "isLocked", "isPublic", "isDemo", "updatedAt"]
+    },
+    "VoteResultDetail": {
+      "title": "VoteResultDetail",
+      "description": "Candidate vote counts inside a TPS vote result.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "voteResultId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "candidateId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jumlahSuara": { "type": "number" },
+        "isPublic": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "voteResultId", "candidateId", "jumlahSuara", "isPublic", "isDemo", "updatedAt"]
+    },
+    "PublicQuickCountSnapshot": {
+      "title": "PublicQuickCountSnapshot",
+      "description": "Published non-PII live quick count summary for public dashboard.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isPublished": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "totalDpt": { "type": "number" },
+        "totalTps": { "type": "number" },
+        "verifiedTps": { "type": "number" },
+        "totalSuaraSah": { "type": "number" },
+        "totalSuaraTidakSah": { "type": "number" },
+        "totalPemilihHadir": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "isPublished", "isDemo", "totalDpt", "totalTps", "verifiedTps", "totalSuaraSah", "totalSuaraTidakSah", "totalPemilihHadir", "updatedAt"]
+    },
+    "VerificationLog": {
+      "title": "VerificationLog",
+      "description": "Immutable audit log of verification approvals, rejections, and revisions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "voteResultId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tpsId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "enum": ["submit", "approve", "reject", "request_revision", "unlock", "lock"] },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "reason": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "voteResultId", "tpsId", "action", "actorUid", "actorName", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable audit trail of system and user actions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "module": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "detail": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorUid", "username", "role", "action", "module", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRegistry" },
+      "description": "Admin role lookup registry."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "User role & TPS assignment metadata."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "PII-isolated private user contact info."
+    },
+    "/desa_config/{configId}": {
+      "schema": { "$ref": "#/entities/DesaPilkadesConfig" },
+      "description": "Desa and Pilkades 2027 identity and public portal settings."
+    },
+    "/candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/Candidate" },
+      "description": "Candidate profiles."
+    },
+    "/tps/{tpsId}": {
+      "schema": { "$ref": "#/entities/TpsLocation" },
+      "description": "TPS registry and status."
+    },
+    "/vote_results/{resultId}": {
+      "schema": { "$ref": "#/entities/VoteResult" },
+      "description": "TPS vote tally submissions (1-to-1 with TPS ID)."
+    },
+    "/vote_results/{resultId}/details/{detailId}": {
+      "schema": { "$ref": "#/entities/VoteResultDetail" },
+      "description": "Per-candidate vote totals inside a TPS vote result."
+    },
+    "/public_quick_count/{datasetId}": {
+      "schema": { "$ref": "#/entities/PublicQuickCountSnapshot" },
+      "description": "Published quick count aggregate totals."
+    },
+    "/verification_logs/{logId}": {
+      "schema": { "$ref": "#/entities/VerificationLog" },
+      "description": "Immutable verification audit logs."
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable user activity audit logs."
+    }
+  }
+}

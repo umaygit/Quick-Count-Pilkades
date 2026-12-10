@@ -1,0 +1,6 @@
+{
+  "name": "QUICK COUNT PILKADES 2027",
+  "description": "Sistem Informasi Penghitungan Cepat Pemilihan Kepala Desa Tahun 2027",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
